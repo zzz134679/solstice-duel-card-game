@@ -929,6 +929,7 @@ function renderRemove(onDone) {
   document.querySelectorAll('[data-remove-index]').forEach((el) => {
     el.addEventListener('click', () => {
       const [removed] = run.deck.splice(Number(el.dataset.removeIndex), 1);
+      if (run.pendingRemovePrice) { run.gold -= run.pendingRemovePrice; run.pendingRemovePrice = 0; }
       toast(`🗑️ Removed ${cardById(removed.id).name}. Deck: ${run.deck.length} cards.`);
       sfx.click();
       const done = run.removeDone; run.removeDone = null;
@@ -1026,8 +1027,8 @@ function bindCommon() {
 }
 function handleAction(action, el) {
   if (action === 'start') newRun(el.dataset.mode);
-  else if (action === 'title') { paused = false; renderTitle(); }
-  else if (action === 'help') renderHelp();
+  else if (action === 'title') { paused = false; document.querySelector('.pause-overlay')?.remove(); renderTitle(); }
+  else if (action === 'help') { paused = false; document.querySelector('.pause-overlay')?.remove(); renderHelp(); }
   else if (action === 'collection') renderCollection();
   else if (action === 'collection-face') { collectionFace = el.dataset.face; renderCollection(); }
   else if (action === 'trophies') renderTrophies();
@@ -1051,7 +1052,7 @@ function handleAction(action, el) {
   }
   else if (action === 'shop-remove') {
     if (run.gold < run.shop.removePrice) { toast('🪙 Not enough gold.'); sfx.error(); return; }
-    run.gold -= run.shop.removePrice;
+    run.pendingRemovePrice = run.shop.removePrice;
     renderRemove(() => renderShop());
   }
   else if (action === 'shop-relic') {
@@ -1067,6 +1068,7 @@ function handleAction(action, el) {
     toast(`✨ Bought relic ${r.name} ${r.cn}.`, 3000); sfx.coin(); renderShop();
   }
   else if (action === 'cancel-remove') {
+    run.pendingRemovePrice = 0;
     const done = run.removeDone; run.removeDone = null;
     if (screen === 'remove' && run.shop) renderShop();
     else if (done) done();
